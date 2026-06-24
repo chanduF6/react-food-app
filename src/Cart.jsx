@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import "./Cart.css";
 
 import { useDispatch, useSelector } from "react-redux";
@@ -26,25 +26,21 @@ import {
 
 import "react-toastify/dist/ReactToastify.css";
 
+import { QRCode } from "react-qr-code";
+
 import emailjs from "@emailjs/browser";
-import QRCode from "react-qr-code";
 
 import Swal from "sweetalert2";
 
-
 function Cart() {
 
-  /* ================= CART ITEMS ================= */
+  /* ================= REDUX STATE ================= */
 
-  const cartItems = useSelector(
-    (state) => state.cart.items || []
-  );
+  const cartItems =
+    useSelector((state) => state.cart.items) || [];
 
-  /* ================= COUPON DETAILS ================= */
-
-  const couponDetails = useSelector(
-    (state) => state.couponDetails || {}
-  );
+  const couponDetails =
+    useSelector((state) => state.couponDetails) || {};
 
   const discount =
     couponDetails.discount || 0;
@@ -65,28 +61,50 @@ function Cart() {
   const [customerEmail, setCustomerEmail] =
     useState("");
 
-  /* ================= TOTAL ================= */
+  /* ================= CALCULATIONS ================= */
 
-  const totalAmount = cartItems.reduce(
-    (t, item) =>
-      t + item.price * item.quantity,
-    0
-  );
+  const calculations = useMemo(() => {
 
-  const finalDiscount =
-    discountPercent + discount;
+    const totalAmount = cartItems.reduce(
+      (total, item) =>
+        total + item.price * item.quantity,
+      0
+    );
 
-  const couponDiscountAmount =
-    (totalAmount * finalDiscount) / 100;
+    const finalDiscount =
+      discountPercent + discount;
 
-  const finalAmountAfterCoupon =
-    totalAmount - couponDiscountAmount;
+    const couponDiscountAmount =
+      (totalAmount * finalDiscount) / 100;
 
-  const taxAmount =
-    (finalAmountAfterCoupon * 18) / 100;
+    const finalAmountAfterCoupon =
+      totalAmount - couponDiscountAmount;
 
-  const netAmount =
-    finalAmountAfterCoupon + taxAmount;
+    const taxAmount =
+      (finalAmountAfterCoupon * 18) / 100;
+
+    const netAmount =
+      finalAmountAfterCoupon + taxAmount;
+
+    return {
+      totalAmount,
+      finalDiscount,
+      couponDiscountAmount,
+      finalAmountAfterCoupon,
+      taxAmount,
+      netAmount,
+    };
+
+  }, [cartItems, discountPercent, discount]);
+
+  const {
+    totalAmount,
+    finalDiscount,
+    couponDiscountAmount,
+    finalAmountAfterCoupon,
+    taxAmount,
+    netAmount,
+  } = calculations;
 
   /* ================= CONFETTI ================= */
 
@@ -103,7 +121,7 @@ function Cart() {
 
   const handleApplyCoupon = () => {
 
-    if (!coupon) {
+    if (!coupon.trim()) {
 
       toast.error("Enter Coupon Code");
 
@@ -173,7 +191,7 @@ function Cart() {
       return;
     }
 
-    if (!customerEmail) {
+    if (!customerEmail.trim()) {
 
       toast.error("Please Enter Email");
 
@@ -269,8 +287,7 @@ function Cart() {
       <div className="cart-left">
 
         <h2>
-          Your Cart
-          ({cartItems.length} items)
+          Your Cart ({cartItems.length} items)
         </h2>
 
         {/* ================= EMPTY CART ================= */}
@@ -287,89 +304,83 @@ function Cart() {
 
             {/* ================= CART ITEMS ================= */}
 
-            {cartItems.map(
-              (item, index) => (
+            {cartItems.map((item, index) => (
 
-                <div
-                  className="cart-row"
-                  key={item.id || index}
-                >
+              <div
+                className="cart-row"
+                key={item.id || index}
+              >
 
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="cart-img"
-                  />
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="cart-img"
+                />
 
-                  <div className="cart-info">
+                <div className="cart-info">
 
-                    <h3>{item.name}</h3>
+                  <h3>{item.name}</h3>
 
-                    <div className="qty-box">
+                  <div className="qty-box">
 
-                      <button
-                        onClick={() =>
-                          dispatch(
-                            decrementQty(
-                              item.id
-                            )
-                          )
-                        }
-                      >
-                        −
-                      </button>
+                    <button
+                      onClick={() =>
+                        dispatch(
+                          decrementQty(item.id)
+                        )
+                      }
+                    >
+                      −
+                    </button>
 
-                      <span>
-                        {item.quantity}
-                      </span>
+                    <span>
+                      {item.quantity}
+                    </span>
 
-                      <button
-                        onClick={() =>
-                          dispatch(
-                            incrementQty(
-                              item.id
-                            )
-                          )
-                        }
-                      >
-                        +
-                      </button>
-
-                    </div>
+                    <button
+                      onClick={() =>
+                        dispatch(
+                          incrementQty(item.id)
+                        )
+                      }
+                    >
+                      +
+                    </button>
 
                   </div>
-
-                  <div className="cart-price">
-
-                    ₹
-                    {(
-                      item.price *
-                      item.quantity
-                    ).toFixed(2)}
-
-                  </div>
-
-                  <button
-                    className="remove-btn"
-                    onClick={() => {
-
-                      dispatch(
-                        removeCart(item.id)
-                      );
-
-                      toast.error(
-                        `${item.name} removed`
-                      );
-
-                      fireConfetti();
-                    }}
-                  >
-                    Remove
-                  </button>
 
                 </div>
-              )
-            )}
+
+                <div className="cart-price">
+
+                  ₹
+                  {(
+                    item.price *
+                    item.quantity
+                  ).toFixed(2)}
+
+                </div>
+
+                <button
+                  className="remove-btn"
+                  onClick={() => {
+
+                    dispatch(
+                      removeCart(item.id)
+                    );
+
+                    toast.error(
+                      `${item.name} removed`
+                    );
+
+                    fireConfetti();
+                  }}
+                >
+                  Remove
+                </button>
+
+              </div>
+            ))}
 
             {/* ================= DISCOUNT ================= */}
 
@@ -410,16 +421,12 @@ function Cart() {
                 placeholder="Enter Coupon"
                 value={coupon}
                 onChange={(e) =>
-                  setCoupon(
-                    e.target.value
-                  )
+                  setCoupon(e.target.value)
                 }
               />
 
               <button
-                onClick={
-                  handleApplyCoupon
-                }
+                onClick={handleApplyCoupon}
               >
                 Apply
               </button>
@@ -436,15 +443,11 @@ function Cart() {
 
               <p>
                 Total Amount:
-                ₹
-                {totalAmount.toFixed(
-                  2
-                )}
+                ₹{totalAmount.toFixed(2)}
               </p>
 
               <p>
-                Discount (
-                {finalDiscount}%):
+                Discount ({finalDiscount}%):
                 -₹
                 {couponDiscountAmount.toFixed(
                   2
@@ -461,20 +464,14 @@ function Cart() {
 
               <p>
                 Tax (18%):
-                ₹
-                {taxAmount.toFixed(
-                  2
-                )}
+                ₹{taxAmount.toFixed(2)}
               </p>
 
               <hr />
 
               <h2>
                 Net Amount:
-                ₹
-                {netAmount.toFixed(
-                  2
-                )}
+                ₹{netAmount.toFixed(2)}
               </h2>
 
             </div>
@@ -499,7 +496,10 @@ function Cart() {
               />
 
             </div>
-            <button onClick={handleCheckout}>Checkout & Send Email</button>
+
+            <button onClick={handleCheckout}>
+              Checkout & Send Email
+            </button>
 
             {/* ================= PAYMENT METHOD ================= */}
 
@@ -511,9 +511,7 @@ function Cart() {
 
               <button
                 onClick={() =>
-                  setPaymentMethod(
-                    "qr"
-                  )
+                  setPaymentMethod("qr")
                 }
               >
                 📱 QR Code
@@ -521,9 +519,7 @@ function Cart() {
 
               <button
                 onClick={() =>
-                  setPaymentMethod(
-                    "card"
-                  )
+                  setPaymentMethod("card")
                 }
               >
                 💳 Card
@@ -533,8 +529,7 @@ function Cart() {
 
             {/* ================= QR PAYMENT ================= */}
 
-            {paymentMethod ===
-              "qr" && (
+            {paymentMethod === "qr" && (
 
               <div className="qr-section">
 
@@ -543,10 +538,7 @@ function Cart() {
                 </h3>
 
                 <h2>
-                  ₹
-                  {netAmount.toFixed(
-                    2
-                  )}
+                  ₹{netAmount.toFixed(2)}
                 </h2>
 
                 <QRCode
@@ -600,8 +592,7 @@ function Cart() {
 
             {/* ================= CARD PAYMENT ================= */}
 
-            {paymentMethod ===
-              "card" && (
+            {paymentMethod === "card" && (
 
               <div className="card-section">
 
@@ -665,9 +656,7 @@ function Cart() {
                   }}
                 >
                   Pay ₹
-                  {netAmount.toFixed(
-                    2
-                  )}
+                  {netAmount.toFixed(2)}
                 </button>
 
               </div>

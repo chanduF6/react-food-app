@@ -11,7 +11,7 @@ function About() {
         <h1>About Foodie Hub 🍔</h1>
 
         <p>
-          Welcome to Foodie Hub — your favorite online food
+          Welcome to Foodie Hub — your favorite online 
           ordering platform where delicious meals meet fast delivery.
         </p>
 

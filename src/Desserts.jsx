@@ -212,7 +212,7 @@ function Desserts() {
 
   return (
     <>
-      <h1>Desserts</h1>
+      <h1>🍫Desserts</h1>
 
       <ol>
         {currentItems.map((item) => (
